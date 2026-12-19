@@ -150,6 +150,11 @@ def validate_updates(raw_updates, text, library):
 
 BEGINNER_WORDS = ("beginner", "beginners", "introduction", "intro", "basics", "crash course", "tutorial", "for beginners", "full course", "from scratch", "learn")
 BAD_WORDS = ("reaction", "podcast", "live stream", "livestream", "vlog", "shorts", "interview with", "news", "review of")
+STORY_FOLLOWUP = ("Thanks for sharing that — it gives me useful context, but I don't want to guess what it means for you. "
+                   "Which part did you enjoy or feel good at: writing or choosing the words, creating something, talking with people, "
+                   "planning and arranging things, tracking what worked, solving practical problems, or something else? Tell me in your own words.")
+DISCOVERY_INVITATION = ("That’s a good place to start. Tech has many different kinds of work, and you don’t need to know the job titles yet. "
+                        "We can explore what might suit you, without assuming anything from your background. If you’re ready, say **continue** and I’ll ask about things you enjoy doing.")
 
 
 def _tokens(text):
@@ -211,9 +216,46 @@ class RulesProvider:
         """Rewrite a question conversationally. Rules mode keeps the hand-written wording."""
         return question
 
-    def interpret_interests(self, text):
+    def interpret_interests(self, text, force_model=False):
         from .discovery import interpret_text
         return interpret_text(text)
+
+    def discovery_invitation(self, text):
+        return DISCOVERY_INVITATION
+
+    def discovery_card(self, question, context="", previous_answers=None):
+        """Build a guided card from the learner's own conversation; keep option order and scoring intact."""
+        labels = [label for label, _ in question["options"]]
+        text = question["text"]
+        if context.strip():
+            snippet = re.sub(r"\s+", " ", context.strip().splitlines()[-1])[:220].rstrip(" .")
+            if snippet:
+                if question.get("id") == "context_bridge":
+                    text = f"You mentioned {snippet}. For that activity, which part would you most enjoy taking on next?"
+                else:
+                    focus = (previous_answers or [])[-1].get("answer") if previous_answers else None
+                    if focus:
+                        text = f"You chose {focus}. Keeping in mind {snippet}, what kind of task would you like to explore next?"
+                    else:
+                        text = f"Thinking about {snippet}, which kind of task would you most like to try next?"
+                    trait_words = {
+                        "visual": "Choosing the style, wording or small details",
+                        "logic": "Planning the steps and solving practical problems",
+                        "security": "Checking accuracy, safety and what could go wrong",
+                        "data": "Tracking what worked and noticing patterns",
+                        "empathy": "Talking with people and understanding what they need",
+                        "interactive": "Making something people can use or interact with",
+                    }
+                    contextual = []
+                    for _, deltas in question["options"]:
+                        ranked = sorted(((float(value), trait) for trait, value in deltas.items() if value > 0), reverse=True)
+                        contextual.append(trait_words[ranked[0][1]] if ranked else "I'm not sure yet")
+                    labels = contextual
+        return {"text": text, "options": labels}
+
+    def story_followup(self, text):
+        """Invite one open-ended detail instead of forcing an ambiguous story into a menu."""
+        return STORY_FOLLOWUP
 
     def judge_resources(self, skill_query, learner_summary, candidates):
         return rules_judge(skill_query, candidates)
@@ -270,10 +312,65 @@ class ChatProvider(RulesProvider):
         out = (out or "").strip()
         return out if 10 < len(out) <= 320 else question
 
-    def interpret_interests(self, text):
+    def discovery_card(self, question, context="", previous_answers=None):
+        if not context.strip():
+            return super().discovery_card(question, context, previous_answers)
+        options = [label for label, _ in question["options"]]
+        payload = {
+            "learner_context": context[-1800:],
+            "earlier_guided_answers": (previous_answers or [])[-5:],
+            "question_intent": question["text"],
+            "option_labels_in_required_order": options,
+        }
+        prompt = (
+            "You are continuing a friendly career-discovery conversation. The learner has already shared personal context; "
+            "do not restart with a generic quiz. Build the card around the actual activity or interest they described. "
+            "Reframe the scenario from scratch when needed: do not ask about a free afternoon, app, headline, code, hacker, or other generic example "
+            "unless it connects to their context. Ask what part they enjoyed, how they would approach it, or what they would like to try next. "
+            "Use question_intent only to preserve the distinction the answers are meant to reveal. Use only details in the context; do not infer ability, "
+            "identity, or a career. Preserve the number/order of options and keep each option's underlying meaning so its original scoring remains valid. "
+            "Make option wording fit the learner's activity when possible. Use plain everyday language, avoid jargon, and do not recommend a career. "
+            "Return ONLY JSON with exactly this shape: {\"question\":\"...\",\"options\":[\"...\", \"...\"]}. "
+            "Keep the question under 45 words and each option under 22 words."
+        )
+        data = self._json(prompt, json.dumps(payload, ensure_ascii=False), temperature=0.35)
+        text = str((data or {}).get("question", "")).strip()
+        labels = (data or {}).get("options")
+        if (not text or len(text) > 360 or "?" not in text or not isinstance(labels, list)
+                or len(labels) != len(options)
+                or any(not isinstance(label, str) or not label.strip() or len(label) > 150 for label in labels)):
+            return super().discovery_card(question, context, previous_answers)
+        return {"text": text, "options": [label.strip() for label in labels]}
+
+    def discovery_invitation(self, text):
+        prompt = (
+            "You are a warm, non-judgmental tech career guide. The person is unsure and may doubt that tech is for them. "
+            "Acknowledge what they said in one short sentence, explain gently that tech has many kinds of work and they do not need to know job titles yet, "
+            "then invite them to say 'continue' when ready. Do not recommend a career, pressure them, or infer ability from family, income, location, or culture. "
+            "Maximum 60 words."
+        )
+        answer = (self.router.chat(prompt, text, temperature=0.4, max_tokens=150) or "").strip()
+        if 20 <= len(answer) <= 420 and "continue" in answer.lower():
+            return answer
+        return DISCOVERY_INVITATION
+
+    def story_followup(self, text):
+        prompt = (
+            "You are a warm career guide. The learner has shared a personal story, not chosen a career. "
+            "Respond with one brief acknowledgment and ONE open-ended follow-up question (maximum 55 words). "
+            "Ask what they personally enjoyed, did often, or found satisfying. Do not assign a career or infer ability, "
+            "intelligence, ambition, or interests from their family, income, location, culture, or background. "
+            "Do not show a multiple-choice menu. Invite them to answer naturally."
+        )
+        answer = (self.router.chat(prompt, text, temperature=0.4, max_tokens=140) or "").strip()
+        if 20 <= len(answer) <= 450 and "?" in answer:
+            return answer
+        return STORY_FOLLOWUP
+
+    def interpret_interests(self, text, force_model=False):
         from .discovery import interpret_text
         got = interpret_text(text)
-        if got or len(text) < 25:
+        if got or (len(text) < 25 and not force_model):
             return got
         from .discovery import TRAITS
         data = self._json("Read what the person says about their interests. Return ONLY JSON mapping any of these traits to a score from 0 to 2: "

@@ -1,0 +1,703 @@
+{
+  "domain_id": "technical_writing",
+  "name": "Technical writing",
+  "label": "Technical writing",
+  "review_status": "PROVISIONAL: added pathway requires practitioner and independent evidence review; resource links have not been externally checked.",
+  "sources": [
+    {
+      "source_id": "src_expert",
+      "organisation": "Practitioner review needed",
+      "title": "Provisional Technical writing pathway design",
+      "source_type": "expert_curation",
+      "reliability": 0.55,
+      "dependency_group": "expert",
+      "url": null,
+      "date": null,
+      "last_checked": null,
+      "status": "pending",
+      "note": "Needs practitioner review."
+    },
+    {
+      "source_id": "src_jobs_sample",
+      "organisation": "Job-posting sample needed",
+      "title": "Entry-level Technical writing role sample",
+      "source_type": "job_market_sample",
+      "reliability": 0.6,
+      "dependency_group": "jobs",
+      "url": null,
+      "date": null,
+      "last_checked": null,
+      "status": "pending",
+      "note": "No current job-posting sample has been collected."
+    },
+    {
+      "source_id": "src_youtube_live",
+      "organisation": "YouTube (live search)",
+      "title": "Live YouTube search results",
+      "source_type": "video_platform",
+      "reliability": 0.65,
+      "dependency_group": "youtube",
+      "url": null,
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Live search requires an API key."
+    },
+    {
+      "source_id": "src_google",
+      "organisation": "Google",
+      "title": "Google learning resource",
+      "source_type": "official_documentation",
+      "reliability": 0.8,
+      "dependency_group": "src_google",
+      "url": "https://developers.google.com/tech-writing",
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Link and suitability are provisional and not independently checked."
+    },
+    {
+      "source_id": "src_write_the_docs",
+      "organisation": "Write the Docs",
+      "title": "Write the Docs learning resource",
+      "source_type": "official_documentation",
+      "reliability": 0.8,
+      "dependency_group": "src_write_the_docs",
+      "url": "https://www.writethedocs.org/guide/",
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Link and suitability are provisional and not independently checked."
+    },
+    {
+      "source_id": "src_openapi_initiative",
+      "organisation": "OpenAPI Initiative",
+      "title": "OpenAPI Initiative learning resource",
+      "source_type": "official_documentation",
+      "reliability": 0.8,
+      "dependency_group": "src_openapi_initiative",
+      "url": "https://swagger.io/specification/",
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Link and suitability are provisional and not independently checked."
+    }
+  ],
+  "facts": [
+    {
+      "fact_id": "F_HTMLCSS",
+      "domain_id": "technical_writing",
+      "statement": "Clear technical writing is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_JS",
+      "domain_id": "technical_writing",
+      "statement": "Audience and task analysis is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_GIT",
+      "domain_id": "technical_writing",
+      "statement": "Information architecture is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_ASYNC",
+      "domain_id": "technical_writing",
+      "statement": "Procedures and tutorials is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_REACT",
+      "domain_id": "technical_writing",
+      "statement": "Reference documentation is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.5,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_A11Y",
+      "domain_id": "technical_writing",
+      "statement": "Markdown and version control is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_PORT",
+      "domain_id": "technical_writing",
+      "statement": "Editing and review is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_PREREQ_JS",
+      "domain_id": "technical_writing",
+      "statement": "Documentation testing is a practical capability to explore for entry-level technical writing work; employer requirements vary.",
+      "type": "prerequisite",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    }
+  ],
+  "skills": [
+    {
+      "skill_id": "writing_fundamentals",
+      "name": "Clear technical writing",
+      "hours_by_level": [
+        0,
+        15,
+        35,
+        70
+      ],
+      "prerequisites": [],
+      "completion_criteria": "Rewrite an explanation using audience-aware structure and plain language.",
+      "order": 1,
+      "askable": true,
+      "question_label": "Clear technical writing",
+      "search_query": "Google technical writing fundamentals",
+      "concept": false
+    },
+    {
+      "skill_id": "audience_task_analysis",
+      "name": "Audience and task analysis",
+      "hours_by_level": [
+        0,
+        6,
+        15,
+        30
+      ],
+      "prerequisites": [
+        {
+          "skill": "writing_fundamentals",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Identify audience, task, prerequisites, and success criteria.",
+      "order": 2,
+      "askable": false,
+      "question_label": "Audience and task analysis",
+      "search_query": "technical writing audience task analysis",
+      "concept": false
+    },
+    {
+      "skill_id": "information_architecture",
+      "name": "Information architecture",
+      "hours_by_level": [
+        0,
+        20,
+        45,
+        90
+      ],
+      "prerequisites": [
+        {
+          "skill": "writing_fundamentals",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Organize documentation with useful hierarchy and navigation.",
+      "order": 3,
+      "askable": true,
+      "question_label": "Information architecture",
+      "search_query": "documentation information architecture",
+      "concept": false
+    },
+    {
+      "skill_id": "procedures_tutorials",
+      "name": "Procedures and tutorials",
+      "hours_by_level": [
+        0,
+        10,
+        25,
+        45
+      ],
+      "prerequisites": [
+        {
+          "skill": "information_architecture",
+          "min_level": 1
+        },
+        {
+          "skill": "writing_fundamentals",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Write a task-based procedure a reader can follow and verify.",
+      "order": 4,
+      "askable": false,
+      "question_label": "Procedures and tutorials",
+      "search_query": "technical writing procedures tutorials",
+      "concept": false
+    },
+    {
+      "skill_id": "reference_docs",
+      "name": "Reference documentation",
+      "hours_by_level": [
+        0,
+        4,
+        8,
+        16
+      ],
+      "prerequisites": [],
+      "completion_criteria": "Document parameters, examples, and constraints accurately.",
+      "order": 5,
+      "askable": true,
+      "question_label": "Reference documentation",
+      "search_query": "API reference documentation OpenAPI",
+      "concept": false
+    },
+    {
+      "skill_id": "markdown_git",
+      "name": "Markdown and version control",
+      "hours_by_level": [
+        0,
+        8,
+        20,
+        40
+      ],
+      "prerequisites": [
+        {
+          "skill": "information_architecture",
+          "min_level": 2
+        },
+        {
+          "skill": "procedures_tutorials",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Submit a small documentation change with a traceable review workflow.",
+      "order": 6,
+      "askable": false,
+      "question_label": "Markdown and version control",
+      "search_query": "Markdown Git documentation writing",
+      "concept": false
+    },
+    {
+      "skill_id": "editing_review",
+      "name": "Editing and review",
+      "hours_by_level": [
+        0,
+        20,
+        45,
+        90
+      ],
+      "prerequisites": [
+        {
+          "skill": "information_architecture",
+          "min_level": 2
+        },
+        {
+          "skill": "markdown_git",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Review for accuracy, consistency, accessibility, and open questions.",
+      "order": 7,
+      "askable": false,
+      "question_label": "Editing and review",
+      "search_query": "technical editing documentation style guide",
+      "concept": false
+    },
+    {
+      "skill_id": "docs_testing",
+      "name": "Documentation testing",
+      "hours_by_level": [
+        0,
+        5,
+        12,
+        25
+      ],
+      "prerequisites": [
+        {
+          "skill": "writing_fundamentals",
+          "min_level": 2
+        }
+      ],
+      "completion_criteria": "Check examples and links and report reproducible steps.",
+      "order": 8,
+      "askable": false,
+      "question_label": "Documentation testing",
+      "search_query": "test documentation examples links",
+      "concept": true
+    },
+    {
+      "skill_id": "portfolio_docs",
+      "name": "Documentation portfolio",
+      "hours_by_level": [
+        0,
+        40,
+        80,
+        140
+      ],
+      "prerequisites": [
+        {
+          "skill": "writing_fundamentals",
+          "min_level": 2
+        },
+        {
+          "skill": "information_architecture",
+          "min_level": 2
+        },
+        {
+          "skill": "procedures_tutorials",
+          "min_level": 1
+        },
+        {
+          "skill": "reference_docs",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Present samples with audience, purpose, and contribution explained.",
+      "order": 9,
+      "askable": false,
+      "question_label": "Documentation portfolio",
+      "search_query": "technical writer portfolio samples",
+      "concept": false
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "junior_technical_writer",
+      "name": "Junior Technical Writer",
+      "aliases": [
+        "technical writing",
+        "technical writer",
+        "documentation writer",
+        "API documentation"
+      ],
+      "summary": "Creates and maintains clear technical information such as tutorials, reference guides, and product documentation.",
+      "traits": {
+        "interactive": 0.35,
+        "visual": 0.35,
+        "logic": 0.65,
+        "empathy": 0.45,
+        "data": 0.5,
+        "security": 0.1
+      },
+      "advisory": "",
+      "family": "technical_writer",
+      "family_label": "Technical writing",
+      "requirements": [
+        {
+          "skill_id": "writing_fundamentals",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_HTMLCSS"
+          ]
+        },
+        {
+          "skill_id": "audience_task_analysis",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_JS"
+          ]
+        },
+        {
+          "skill_id": "information_architecture",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_GIT"
+          ]
+        },
+        {
+          "skill_id": "procedures_tutorials",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_ASYNC"
+          ]
+        },
+        {
+          "skill_id": "reference_docs",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_REACT"
+          ]
+        },
+        {
+          "skill_id": "markdown_git",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_A11Y"
+          ]
+        },
+        {
+          "skill_id": "editing_review",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_PORT"
+          ]
+        },
+        {
+          "skill_id": "portfolio_docs",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_PREREQ_JS"
+          ]
+        },
+        {
+          "skill_id": "docs_testing",
+          "target_level": 1,
+          "importance": "recommended",
+          "fact_ids": [
+            "F_PREREQ_JS"
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "res_technical_writing_writing_fundamentals",
+      "skill_id": "writing_fundamentals",
+      "title": "Google: learning resource for Clear technical writing",
+      "provider": "Google",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_google",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://developers.google.com/tech-writing",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_audience_task_analysis",
+      "skill_id": "audience_task_analysis",
+      "title": "Write the Docs: learning resource for Audience and task analysis",
+      "provider": "Write the Docs",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_write_the_docs",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.writethedocs.org/guide/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_information_architecture",
+      "skill_id": "information_architecture",
+      "title": "Write the Docs: learning resource for Information architecture",
+      "provider": "Write the Docs",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_write_the_docs",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.writethedocs.org/guide/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_procedures_tutorials",
+      "skill_id": "procedures_tutorials",
+      "title": "Google: learning resource for Procedures and tutorials",
+      "provider": "Google",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_google",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://developers.google.com/tech-writing",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_reference_docs",
+      "skill_id": "reference_docs",
+      "title": "OpenAPI Initiative: learning resource for Reference documentation",
+      "provider": "OpenAPI Initiative",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_openapi_initiative",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://swagger.io/specification/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_markdown_git",
+      "skill_id": "markdown_git",
+      "title": "Write the Docs: learning resource for Markdown and version control",
+      "provider": "Write the Docs",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_write_the_docs",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.writethedocs.org/guide/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_editing_review",
+      "skill_id": "editing_review",
+      "title": "Google: learning resource for Editing and review",
+      "provider": "Google",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_google",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://developers.google.com/style",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_docs_testing",
+      "skill_id": "docs_testing",
+      "title": "Write the Docs: learning resource for Documentation testing",
+      "provider": "Write the Docs",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_write_the_docs",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.writethedocs.org/guide/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_technical_writing_portfolio_docs",
+      "skill_id": "portfolio_docs",
+      "title": "Write the Docs: learning resource for Documentation portfolio",
+      "provider": "Write the Docs",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_write_the_docs",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.writethedocs.org/guide/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    }
+  ]
+}

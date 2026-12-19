@@ -93,6 +93,11 @@ LLM_PHRASE = os.getenv("LLM_PHRASE", "0") == "1"                  # reword fixed
 # Model ids change often, so the default is to ask Groq which models your key can use. Each model has its own daily allowance.
 # Preferred order when several are available (first substring match wins); anything else usable is added after these.
 MODELS = {"groq": os.getenv("GROQ_MODELS", "auto")}       # "auto" asks Groq which models your key can use; or list ids to prefer
+# Used only if the /models discovery call fails in auto mode. Keep these editable
+# because Groq model availability and ids can change over time.
+GROQ_FALLBACK_MODELS = os.getenv(
+    "GROQ_FALLBACK_MODELS", "llama-3.3-70b-versatile,llama-3.1-8b-instant,openai/gpt-oss-20b"
+)
 DAILY_LIMIT = {"groq": int(os.getenv("GROQ_DAILY_LIMIT", "90"))}  # per model, kept under the real cap
 BASE_URLS = {"groq": "https://api.groq.com/openai/v1"}
 

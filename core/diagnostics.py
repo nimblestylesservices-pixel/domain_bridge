@@ -34,7 +34,11 @@ def check_groq(router=None):
     router = router or LLMRouter()
     if not router.keys.get("groq"):
         return Check("Groq language model", SKIP, "GROQ_API_KEY is not set.", "Add GROQ_API_KEY to .env (free at console.groq.com). The app still works in rule-based mode.")
-    out = router.chat("Reply with the single word OK.", "ping", use_cache=False, max_tokens=5, temperature=0)
+    # Reasoning-capable models (notably GPT-OSS) consume completion tokens for
+    # internal reasoning too; five tokens can leave no user-visible answer and
+    # make a healthy endpoint look disconnected. Keep the probe tiny but allow
+    # enough room for both reasoning and the one-word response.
+    out = router.chat("Reply with the single word OK.", "ping", use_cache=False, max_tokens=128, temperature=0)
     models = ", ".join(m for _, m in router.chain)
     if out:
         return Check("Groq language model", PASS, f"Answered using {router.last_endpoint}. Models in use: {models}. Today: {router.used_today()}/{router.budget} calls used.")

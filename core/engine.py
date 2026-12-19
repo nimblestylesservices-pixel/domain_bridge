@@ -8,6 +8,7 @@
 A Reply carries messages, tappable choices, file attachments (calendar), and a short text for voice.
 The Guide agent lives here (interviews, goal discovery, next-best question); planning is delegated to the
 agent graph in core/agents.py; decisions come from deterministic code in core/."""
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -18,15 +19,19 @@ from .audit import AuditLog
 from .community import Community, clean_alias
 from .context import ContextStore
 from .context_library import Library
+from . import discovery as discovery_mod
 from .discovery import Discovery, question_by_id, TRAITS
 from .domain import DomainRegistry
 from .linkcheck import LinkChecker
-from .llm import get_provider
+from .llm import RulesProvider, get_provider
 from .pathway import diff_pathways, interaction_effects, plain_text
 from . import progress as progress_mod
 from .questions import next_question
 
-NOT_SURE = re.compile(r"not sure|don'?t know|do not know|no idea|help me (?:choose|decide|find|pick)|explore|confused|undecided|what should i|suggest")
+CONTEXT_BRIDGE = getattr(discovery_mod, "CONTEXT_BRIDGE", None)
+STORY_CUES = re.compile(r"\b(?:growing up|grew up|when i was|as a child|used to|back then|my parents|my family|in my village|i remember|we would)\b", re.I)
+UNCERTAIN_TECH = re.compile(r"\b(?:i don't know|i do not know|not sure|no idea|don't think (?:tech|technology) is for me|not for me|can't see myself in tech|cannot see myself in tech|my uncle|my parent|my family wants me to|someone wants me to learn)\b", re.I)
+CONTINUE_WORDS = {"continue", "yes", "ready", "i'm ready", "im ready", "let's continue", "lets continue", "go on", "sure", "okay", "ok", "start"}
 CORRECTION = re.compile(r"\b(actually|i meant|correction|sorry|changed? (?:it|that|my)|instead|no longer|not anymore|now i)\b", re.I)
 EXAMPLES = {"hours_per_week": "\"2 hours a day, 5 days a week\"", "timeframe_months": "\"6 months\" or \"by the end of the year\"", "budget": "\"free only\" or \"I can pay a little\"",
             "internet": "\"data is expensive\" or \"fibre at home\"", "device": "\"just my phone\" or \"a laptop\""}
@@ -69,6 +74,8 @@ class Session:
         self.disc_state = {}
         self.mode, self.pending, self.recs = "start", None, None
         self.raw_texts, self.version = [], 0
+        self.story_text, self.story_turns = "", 0
+        self.discovery_turns = 0
         self.voice_out = False
         self.prefs = {"tz": config.DEFAULT_TZ, "time_of_day": None, "country": None}
         self.coach_nudged = 0.0
@@ -103,13 +110,17 @@ class Engine:
 
     def dump(self, s):
         return {"store": s.store.to_dict(), "disc": s.disc_state, "mode": s.mode, "pending": s.pending, "recs": s.recs, "raw_texts": s.raw_texts[-20:],
-                "version": s.version, "voice_out": s.voice_out, "prefs": s.prefs, "coach_nudged": s.coach_nudged, "meta": s.meta}
+                "version": s.version, "story_text": s.story_text, "story_turns": s.story_turns,
+                "discovery_turns": s.discovery_turns, "voice_out": s.voice_out,
+                "prefs": s.prefs, "coach_nudged": s.coach_nudged, "meta": s.meta}
 
     def restore(self, d, key, channel, meta=None):
         s = Session(key, channel, d.get("meta"))
         s.store = ContextStore.from_dict(d["store"])
         s.disc_state, s.mode, s.pending, s.recs = d.get("disc", {}), d.get("mode", "start"), d.get("pending"), d.get("recs")
         s.raw_texts, s.version, s.voice_out = d.get("raw_texts", []), d.get("version", 0), d.get("voice_out", False)
+        s.story_text, s.story_turns = d.get("story_text", ""), d.get("story_turns", 0)
+        s.discovery_turns = d.get("discovery_turns", 0)
         s.prefs.update(d.get("prefs", {}))
         s.coach_nudged = d.get("coach_nudged", 0.0)
         if s.store.goal_role:
@@ -128,7 +139,8 @@ class Engine:
         out = Reply()
         out.say("Hi, I'm DomainBridge. I help you find a path into tech and build a plan that fits your real life.\n\n"
                 "If you know your goal, tell me in your own words, for example: \"I want to become a frontend developer in 8 months, about 10 hours a week, no budget.\" "
-                "If you are not sure yet, that is completely fine. Say so, or tap the button, and I'll ask a few easy questions to help you find what suits you.")
+                "If you're unsure, you can share a story about something you did, enjoyed, or learned—there's no need to pick a card. I'll ask a natural follow-up, then we can explore a few directions together. "
+                "Or tap the button to try guided questions.")
         out.choices = [Choice("explore", "I'm not sure yet, help me explore")]
         return out
 
@@ -136,6 +148,10 @@ class Engine:
         out = Reply()
         if s.pending and s.pending.get("kind") in ("alias", "pin", "note"):
             return self._finish(s, self._community_text(s, text, out))
+        if s.pending and s.pending.get("kind") == "story":
+            return self._continue_story(s, text, out)
+        if s.pending and s.pending.get("kind") == "discover_chat":
+            return self._continue_discovery_chat(s, text, out)
         s.raw_texts.append(text)
         lib = self._lib(s)
         ups = [u for u in self.provider.extract(text, lib) if lib.get(u.dimension)]
@@ -143,7 +159,20 @@ class Engine:
         self._note_country(s, text)
         if not s.store.goal_role:
             self._ack(s, out, applied, conflicts)
-            cands = self._resolve_goal(text)
+            career_request = re.search(r"\b(?:i want to be|i want to become|i'd like to be|i'd like to become|i want to work as|career as|job as|become a|become an)\b", text, re.I)
+            direct = (self.registry.match_roles(text) or self.registry.fuzzy_roles(text)) if career_request else []
+            if STORY_CUES.search(text):
+                s.story_text, s.story_turns, s.mode = text, 1, "story"
+                s.pending = {"kind": "story"}
+                out.say(self.provider.story_followup(text))
+                return self._finish(s, out)
+            if UNCERTAIN_TECH.search(text) and not direct:
+                return self._start_discovery(s, out, initial_text=text, awaiting_continue=True)
+            interest_cue = re.search(r"\b(?:something with|interested in|thinking about|curious about|i like|i enjoy|i love|i'm drawn to|i am drawn to)\b", text, re.I)
+            if interest_cue and not direct:
+                traits = self.provider.interpret_interests(text, force_model=True)
+                return self._start_discovery(s, out, initial_text=text, traits=traits)
+            cands = direct or self._resolve_goal(text)
             if len(cands) == 1:
                 self._set_goal(s, out, cands[0], text)
                 self._advance(s, out)
@@ -153,22 +182,8 @@ class Engine:
                 out.say("I can guide you on all of those. Which one would you like to start with?" if len(cands) > 2 or " or " in text.lower()
                         else "That could mean a few different paths. Which sounds closest?")
             else:
-                traits = self.provider.interpret_interests(text)
-                if traits or NOT_SURE.search(text.lower()) or s.mode == "discover":
-                    d = self._disc(s)
-                    d.free_text(text, traits)
-                    if s.pending and s.pending.get("kind") == "disc" and traits:
-                        d.asked.append(s.pending["qid"])
-                    s.disc_state = d.to_dict()
-                    if s.mode != "discover":
-                        self._start_discovery(s, out)
-                    else:
-                        self._next_disc(s, out)
-                else:
-                    ids = [r.role_id for r in self.registry.family_roles()]
-                    s.pending = {"kind": "roles", "ids": ids, "explore": True}
-                    out.say("I couldn't tie that to one of the paths I can guide, but let's find the closest one together. "
-                            "Pick one of these, or tap 'Help me explore' and I'll ask a few easy questions instead.")
+                traits = self.provider.interpret_interests(text, force_model=True)
+                return self._start_discovery(s, out, initial_text=text, traits=traits)
             return self._finish(s, out)
 
         self._ack(s, out, applied, conflicts, explicit=bool(CORRECTION.search(text)))
@@ -203,22 +218,58 @@ class Engine:
             self._advance(s, out)
         return self._finish(s, out)
 
+    def _continue_story(self, s, text, out):
+        """Keep personal experience conversational before offering structured discovery cards."""
+        s.raw_texts.append(text)
+        s.story_text = (s.story_text + "\n" + text).strip()
+        s.story_turns += 1
+        self._note_country(s, text)
+
+        # Only act on an explicit career preference in the learner's new reply.
+        direct = self.registry.match_roles(text)
+        if not direct and re.search(r"\b(?:i want to be|i want to become|i'd like to be|i'd like to become|i want to work as|career as|job as|become a|become an)\b", text, re.I):
+            direct = self.registry.fuzzy_roles(text)
+        if len(direct) == 1:
+            s.pending = None
+            self._set_goal(s, out, direct[0], text)
+            self._advance(s, out)
+            return self._finish(s, out)
+        if len(direct) > 1:
+            s.store.role_candidates = direct[:6]
+            s.pending = {"kind": "roles", "ids": direct[:6]}
+            out.say("Thanks, I can see a few paths that might connect with what you described. Which would you like to explore first?")
+            return self._finish(s, out)
+
+        # Use the whole story as evidence, but don't treat a background detail as a career decision.
+        traits = self.provider.interpret_interests(s.story_text)
+        if traits and s.story_turns >= 3:
+            d = self._disc(s)
+            d.free_text(s.story_text, traits)
+            s.disc_state, s.pending, s.mode = d.to_dict(), None, "discover"
+            out.say("Thanks for explaining that. I’ll use what you enjoyed as clues—not assume your past decides your future. Here are a few directions we could explore.")
+            self._show_recs(s, out)
+            return self._finish(s, out)
+
+        s.pending = {"kind": "story"}
+        if s.story_turns < 3:
+            out.say(self.provider.story_followup(s.story_text))
+        else:
+            out.say("I still don't want to guess from your background alone. Can you tell me about another activity you enjoy and what part of it feels satisfying? You can also choose guided questions if you prefer.")
+        return self._finish(s, out)
+
     def _resolve_goal(self, text):
-        """Understand a goal however it is worded: exact aliases, lists of options, spelling variants, then the model."""
+        """Resolve explicit goal wording only. Interests and life stories belong in discovery, not guessed careers."""
         picked = []
         for seg in re.split(r"\bor\b|\band\b|,|/|;", text.lower()):
             one = self.registry.match_roles(seg)
             if len(one) == 1 and one[0] not in picked:
-                picked.append(one[0])                           # each part of "A or B or C" that names one clear path
+                picked.append(one[0])
         if len(picked) > 1:
             return picked[:6]
-        best = self.registry.match_roles(text)
-        if best:
-            return best
-        fuzzy = self.registry.fuzzy_roles(text)
-        if fuzzy:
-            return fuzzy[:4]
-        return self.provider.match_roles(text, [(r.role_id, r.name, r.summary) for r in self.registry.all_roles()])
+        exact = self.registry.match_roles(text)
+        if exact:
+            return exact
+        return self.registry.fuzzy_roles(text)[:4]
 
     def _interpret(self, s, dim, text):
         """Rules first (free, instant), then the model for anything they cannot read. Returns {'value','note','clarify'}."""
@@ -240,10 +291,23 @@ class Engine:
             out.say("Here's everything you can do next.")
         elif kind == "explore":
             self._start_discovery(s, out)
+        elif kind == "discover":
+            if rest == "continue":
+                s.mode, s.pending = "discover", {"kind": "discover_chat", "stage": "interest"}
+                out.say("Great. You don't need any tech experience or job titles. What are some things you enjoy doing, or find yourself noticing in everyday life? It could be planning an event, making something look good, helping someone solve a problem, fixing things, working with numbers, or something else entirely. Tell me in your own words.")
+            elif rest == "cards":
+                self._start_guided_discovery(s, out)
         elif kind == "disc":
             qid, i = rest.rsplit(":", 1)
             d = self._disc(s)
-            d.answer(qid, int(i))
+            p = s.pending or {}
+            index = int(i)
+            labels = p.get("labels") or []
+            answer_label = labels[index] if 0 <= index < len(labels) else None
+            try:
+                d.answer(qid, index, p.get("text"), answer_label)
+            except TypeError:                   # tolerate a locally mixed/older discovery.py during manual updates
+                d.answer(qid, index)
             s.disc_state = d.to_dict()
             self._next_disc(s, out)
         elif kind == "more" and not rest:
@@ -298,7 +362,10 @@ class Engine:
             s.pending = None
             self._show_plan(s, out, "learner requested")
         elif kind == "plan":
-            self._show_plan(s, out, "plan requested", rebuild=False)
+            if rest == "download":
+                self._download_plan(s, out)
+            else:
+                self._show_plan(s, out, "plan requested", rebuild=False)
         elif kind == "know":
             out.say(self._know_text(s))
         elif kind == "fix":
@@ -310,6 +377,30 @@ class Engine:
             out.say(d.question)
         elif kind == "sched":
             self._sched(s, out, rest)
+        elif kind == "progress" and rest.startswith("rate:"):
+            pending = s.pending or {}
+            if pending.get("kind") != "progress_test" or not pending.get("skills") or not 0 <= pending.get("index", -1) < len(pending["skills"]):
+                s.pending = None
+                out.say("That skill check has expired. Start it again from My progress.")
+            else:
+                try:
+                    level = int(rest.split(":", 1)[1])
+                except (ValueError, IndexError):
+                    return self._finish(s, out.say("Please choose one of the skill-level options."))
+                if level not in range(4):
+                    return self._finish(s, out.say("Please choose one of the skill-level options."))
+                skill_id = pending["skills"][pending["index"]]
+                s.store.answer(f"skill:{skill_id}", level, source="self-assessment", evidence="self_reported")
+                pending["index"] += 1
+                if pending["index"] < len(pending["skills"]):
+                    s.pending = pending
+                    self._prompt_skill_check(s, out)
+                else:
+                    s.pending = None
+                    self._build(s, "learner self-assessment")
+                    self._save_profile(s)
+                    out.pathway_changed = True
+                    out.say("Skill check complete. Your starting levels are self-reported estimates, not a validated exam; you can correct them anytime. I've updated your plan estimates to reflect them.")
         elif kind == "progress":
             self._progress(s, out, rest)
         elif kind == "rem":
@@ -388,20 +479,114 @@ class Engine:
             if role.advisory:
                 out.say("A note before we start: " + role.advisory)
 
-    def _start_discovery(self, s, out):
-        s.mode = "discover"
-        out.say("No problem at all. Most people don't know exactly what they want until they see what fits. I'll ask a few easy questions, there are no wrong answers. "
-                "You can also just type whatever comes to mind.")
-        self._next_disc(s, out)
-
-    def _next_disc(self, s, out):
+    def _start_discovery(self, s, out, initial_text=None, traits=None, awaiting_continue=False):
+        """Start a conversation first; use cards only when the learner chooses them or asks for more structure."""
+        s.mode, s.recs = "discover", None
+        s.discovery_turns = 0
         d = self._disc(s)
-        q = d.next_question()
+        if awaiting_continue or initial_text is None:
+            s.story_text = initial_text or ""
+            s.pending = {"kind": "discover_chat", "stage": "permission"}
+            out.say(self.provider.discovery_invitation(initial_text or ""))
+        else:
+            s.story_text = initial_text
+            s.discovery_turns = 1
+            if traits:
+                d.free_text(initial_text, traits)
+            s.disc_state = d.to_dict()
+            s.pending = {"kind": "discover_chat", "stage": "interest"}
+            out.say("Thanks for sharing that. You don't need to know any tech job titles yet. What part of that do you enjoy most, or what do you naturally find yourself doing? You can answer with another story.")
+        return self._finish(s, out)
+
+    def _continue_discovery_chat(self, s, text, out):
+        """Let an unsure learner explore their own interests in plain language before role cards appear."""
+        stage = (s.pending or {}).get("stage", "permission")
+        normalized = re.sub(r"[^a-z']+", " ", text.lower()).strip()
+        if stage == "permission" and normalized in CONTINUE_WORDS:
+            s.pending = {"kind": "discover_chat", "stage": "interest"}
+            out.say("Great. You don't need any tech experience or job titles. What are some things you enjoy doing, or find yourself noticing in everyday life? It could be planning an event, making something look good, helping someone solve a problem, fixing things, working with numbers, or something else entirely. Tell me in your own words.")
+            return self._finish(s, out)
+        if stage == "permission" and UNCERTAIN_TECH.search(text) and not STORY_CUES.search(text):
+            s.story_text = (s.story_text + "\n" + text).strip()
+            out.say("That's okay—you don't have to decide whether tech is for you yet. If you're open to exploring, say **continue** and we'll start with things you already enjoy outside tech.")
+            return self._finish(s, out)
+
+        direct = self.registry.match_roles(text)
+        if not direct and re.search(r"\b(?:i want to be|i want to become|i'd like to be|i'd like to become|i want to work as|career as|job as|become a|become an)\b", text, re.I):
+            direct = self.registry.fuzzy_roles(text)
+        if len(direct) == 1:
+            s.raw_texts.append(text)
+            s.pending = None
+            self._set_goal(s, out, direct[0], text)
+            self._advance(s, out)
+            return self._finish(s, out)
+        if len(direct) > 1:
+            s.raw_texts.append(text)
+            s.store.role_candidates = direct[:6]
+            s.pending = {"kind": "roles", "ids": direct[:6]}
+            out.say("Thanks—those details suggest a few possible directions. Which would you like to explore first?")
+            return self._finish(s, out)
+
+        s.raw_texts.append(text)
+        s.story_text = (s.story_text + "\n" + text).strip()
+        s.discovery_turns += 1
+        self._note_country(s, text)
+        traits = self.provider.interpret_interests(text, force_model=True)
+        d = self._disc(s)
+        if traits:
+            d.free_text(text, traits)
+        s.disc_state = d.to_dict()
+        if traits and s.discovery_turns >= 2:
+            s.pending = None
+            out.say("Thanks, that gives us something real to work with. I'll connect what you enjoy to a few possible kinds of tech work—you can tell me what feels right or wrong.")
+            self._show_recs(s, out)
+            return self._finish(s, out)
+
+        s.pending = {"kind": "discover_chat", "stage": "interest"}
+        if traits:
+            followup = self.provider.story_followup(s.story_text)
+            out.say(followup)
+        elif s.discovery_turns < 3:
+            out.say(self.provider.story_followup(s.story_text))
+        else:
+            out.say("I don't want to guess from too little information. Could you tell me about one specific thing you enjoy doing and what you like about it? You can keep describing it freely, or try a few guided prompts.")
+        return self._finish(s, out)
+
+    def _start_guided_discovery(self, s, out):
+        s.mode = "discover"
+        s.pending = None
+        if s.story_text.strip():
+            out.say("Sure. I'll carry forward what you've told me and tailor the guided prompts, rather than start the conversation over. You can skip any question or answer in your own words.")
+            self._next_disc(s, out, context_bridge=True)
+        else:
+            out.say("Sure—we can use guided prompts about everyday activities, not technical skills. You can skip any question or answer in your own words.")
+            self._next_disc(s, out)
+
+    def _next_disc(self, s, out, context_bridge=False):
+        d = self._disc(s)
+        q = (CONTEXT_BRIDGE if CONTEXT_BRIDGE and context_bridge and CONTEXT_BRIDGE["id"] not in d.asked
+             else d.next_question())
         s.disc_state = d.to_dict()
         if q is None:
             return self._show_recs(s, out)
-        s.pending = {"kind": "disc", "qid": q["id"]}
-        out.say(self.provider.phrase(q["text"]))
+        context = s.story_text.strip() or "\n".join(s.raw_texts[-6:])
+        history = getattr(d, "guided_answers", [])
+        try:
+            card = self.provider.discovery_card(q, context, history)
+            if not isinstance(card, dict):
+                raise ValueError("discovery provider returned a non-object card")
+        except Exception:
+            logging.getLogger(__name__).exception("Contextual discovery card failed; using the safe fallback.")
+            card = RulesProvider().discovery_card(q, context, history)
+        labels = card.get("options")
+        if (not isinstance(labels, list) or len(labels) != len(q["options"])
+                or any(not isinstance(label, str) or not label.strip() for label in labels)):
+            labels = [label for label, _ in q["options"]]
+        question_text = card.get("text")
+        if not isinstance(question_text, str) or not question_text.strip():
+            question_text = q["text"]
+        s.pending = {"kind": "disc", "qid": q["id"], "text": question_text, "labels": labels}
+        out.say(s.pending["text"])
 
     def _show_recs(self, s, out):
         d = self._disc(s)
@@ -499,6 +684,31 @@ class Engine:
         if pw.alternatives:
             chunks.append("\n".join(pw.alternatives))
         return chunks
+
+    def _download_plan(self, s, out):
+        pw = self.ensure_pathway(s)
+        if not pw:
+            return out.say("Build your learning plan first, then you can download it.")
+        lines = [f"# Learning plan: {pw.role_name}", "",
+                 f"Estimated time: {pw.weeks_needed} weeks · {pw.pace_hours_per_week:.1f} study hours/week",
+                 f"Fit: {'fits' if pw.feasible else 'needs adjustment'} · Confidence: {pw.confidence:.0%}", ""]
+        for index, step in enumerate(pw.steps, 1):
+            lines.extend([f"## {index}. {step.skill_name}",
+                          f"Weeks {step.start_week}–{step.end_week} · about {step.hours:.1f} hours",
+                          f"Complete when: {step.completion_criteria}"])
+            if step.resource:
+                lines.append(f"Start here: [{step.resource['title']}]({step.resource['url']})" if step.resource.get("url") else f"Start here: {step.resource['title']}")
+                if step.study_note:
+                    lines.append(step.study_note)
+            elif step.search_links:
+                lines.append(f"Browse: [{step.search_links[0]['label']}]({step.search_links[0]['url']})")
+            for alt in step.alternatives[:2]:
+                if alt.get("url"):
+                    lines.append(f"Alternative: [{alt['title']}]({alt['url']})")
+            lines.append("")
+        lines.extend(["---", "Generated by DomainBridge. Resource duration and fit are estimates; check the linked source before studying."])
+        out.attachments.append(Attachment("domainbridge-learning-plan.md", "\n".join(lines).encode("utf-8"), "text/markdown"))
+        out.say("Your learning plan is attached as a Markdown file. You can open it in VS Code or any text editor.")
 
     @staticmethod
     def speak_text(pw):
@@ -631,9 +841,27 @@ class Engine:
             return None
         return progress_mod.summarize(pw, self.storage.events(mk), self.storage.completed_skills(mk), s.meta.get("plan_start", time.time()))
 
+    def _prompt_skill_check(self, s, out):
+        pending = s.pending
+        skill_id = pending["skills"][pending["index"]]
+        step = next((item for item in self.ensure_pathway(s).steps if item.skill_id == skill_id), None)
+        name = step.skill_name if step else skill_id.replace("_", " ")
+        out.say(f"Skill check {pending['index'] + 1} of {len(pending['skills'])}: how would you rate your current ability in {name}? This is a quick self-assessment, not a scored exam.")
+
     def _progress(self, s, out, rest):
         if not self.ensure_pathway(s):
             return out.say("Let's build your plan first, then you can track your progress.")
+        if rest == "test":
+            if not self._mk(s):
+                s.pending = {"kind": "progress_gate"}
+                return out.say("Create a free nickname and PIN first so your skill-check estimates can be saved with your private progress.")
+            pathway = self.ensure_pathway(s)
+            skills = list(dict.fromkeys(step.skill_id for step in pathway.steps if step.skill_id))[:3]
+            if not skills:
+                return out.say("There are no skills in your current plan to check yet.")
+            s.pending = {"kind": "progress_test", "skills": skills, "index": 0}
+            self._prompt_skill_check(s, out)
+            return
         if not self._mk(s):
             s.pending = {"kind": "progress_gate"}
             return out.say("Create a free nickname and PIN to save your plan and track your progress. You can keep your profile private.")
@@ -851,12 +1079,19 @@ class Engine:
         kind = p.get("kind")
         if out.choices:
             pass
+        elif kind == "story":
+            out.choices = [Choice("discover:cards", "Continue with guided prompts")]
+        elif kind == "discover_chat":
+            out.choices = ([Choice("discover:continue", "Continue")]
+                           if p.get("stage") == "permission" else [])
+            out.choices.append(Choice("discover:cards", "Continue with guided prompts"))
         elif kind == "plan":
             d = lib.get(p["dim"])
             out.choices = [Choice(f"ans:{p['dim']}:{i}", l) for i, (_, l) in enumerate(d.options)] + [Choice("skip", "Skip this question")]
         elif kind == "disc":
             q = question_by_id(p["qid"])
-            out.choices = [Choice(f"disc:{p['qid']}:{i}", lab) for i, (lab, _) in enumerate(q["options"])]
+            labels = p.get("labels") or [lab for lab, _ in q["options"]]
+            out.choices = [Choice(f"disc:{p['qid']}:{i}", lab) for i, lab in enumerate(labels)]
         elif kind == "conflict":
             out.choices = [Choice("cf:old", f"Keep: {lib.label_for(p['dim'], p['old'])}"[:60]), Choice("cf:new", f"Use: {lib.label_for(p['dim'], p['new'])}"[:60])]
         elif kind == "roles":
@@ -867,6 +1102,8 @@ class Engine:
             out.choices = [Choice("sched:tod:morning", "Morning"), Choice("sched:tod:afternoon", "Afternoon"), Choice("sched:tod:evening", "Evening"), Choice(*BACK)]
         elif kind == "progress_menu":
             out.choices = [Choice("progress:log:15", "Log 15 min"), Choice("progress:log:30", "Log 30 min"), Choice("progress:log:60", "Log 1 hour"), Choice("progress:step", "I finished this step"), Choice(*BACK)]
+        elif kind == "progress_test":
+            out.choices = [Choice(f"progress:rate:{level}", label) for level, label in enumerate(("Not tried yet", "I've tried it with help", "I can do basic tasks", "I can do this independently"))]
         elif kind == "progress_gate":
             out.choices = [Choice("community:join", "Create my nickname and PIN"), Choice("community:signin", "Sign in"), Choice(*BACK)]
         elif kind == "visibility":
@@ -897,7 +1134,7 @@ class Engine:
         elif s.store.goal_role and s.pathway is None and s.mode == "planning":
             out.choices = [Choice("build", "Build my plan now")]
         elif s.pathway is not None or s.mode == "planned":
-            out.choices = [Choice("plan", "Show my plan"), Choice("progress", "My progress"), Choice("sched:start", "Add to my calendar"), Choice("more", "More ways to learn"),
+            out.choices = [Choice("plan", "Show my plan"), Choice("plan:download", "Download my plan"), Choice("progress", "My progress"), Choice("sched:start", "Add to my calendar"), Choice("more", "More ways to learn"),
                            Choice("community", "Community"), Choice("checkin", "Weekly check-in"), Choice("fix", "Correct something")]
         elif not s.store.goal_role and s.mode == "start":
             out.choices = [Choice("explore", "I'm not sure yet, help me explore")]

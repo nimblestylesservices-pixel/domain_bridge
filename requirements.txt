@@ -1,4 +1,6 @@
-streamlit>=1.50          # web app (microphone input needs a recent version)
+streamlit>=1.50          # original Streamlit interface
+fastapi>=0.115            # standard browser frontend API
+uvicorn[standard]>=0.30   # local web server
 python-dotenv>=1.0
 langgraph>=1.0           # agent graph; the app falls back to a built-in runner if it is missing
 edge-tts>=6.1            # optional: free text-to-speech for voice replies (English)

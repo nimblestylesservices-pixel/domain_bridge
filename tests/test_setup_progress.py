@@ -43,6 +43,21 @@ def test_router_remembers_the_providers_own_message(tmp_path):
     assert r.chat("s", "u") is None and "Invalid API Key" in r.last_error and "401" in r.last_error
 
 
+def test_router_fails_over_when_a_reasoning_model_returns_empty_content(tmp_path):
+    seen = []
+
+    def transport(url, headers, payload, timeout):
+        seen.append((payload["model"], payload["max_tokens"]))
+        content = None if payload["model"] == "reasoning-model" else "OK"
+        return {"choices": [{"message": {"content": content}}]}
+
+    r = LLMRouter(keys={"groq": "k"}, models={"groq": "reasoning-model,working-model"}, transport=transport,
+                  usage_path=tmp_path / "u.json", cache_path=tmp_path / "c.json")
+    assert r.chat("s", "u", max_tokens=128) == "OK"
+    assert seen == [("reasoning-model", 128), ("working-model", 128)]
+    assert "empty chat response" in r.errors["groq:reasoning-model"]
+
+
 # ------------------------------------------------------------------ setup check
 def test_setup_check_reports_pass_fail_skip_with_fixes(tmp_path):
     ok = router(tmp_path, lambda u, h, p, t: {"choices": [{"message": {"content": "OK"}}]})
@@ -169,6 +184,9 @@ def test_progress_needs_an_account_then_saves_logs_and_restores_the_plan_later()
         if not r.choices or not r.choices[0].id.startswith("ans:"):
             break
         r = e.on_choice(s, r.choices[0].id)
+    download = e.on_choice(s, "plan:download")
+    assert download.attachments and download.attachments[0].filename == "domainbridge-learning-plan.md"
+    assert b"# Learning plan:" in download.attachments[0].data and b"Complete when:" in download.attachments[0].data
     r = e.on_choice(s, "progress")
     assert {c.id for c in r.choices} == {"community:join", "community:signin", "menu"} and "nickname and PIN" in r.messages[0]
     e.on_choice(s, "community:join"); e.on_text(s, "Ada_01"); e.on_text(s, "1234"); e.on_choice(s, "community:vis:no")
@@ -187,6 +205,31 @@ def test_progress_needs_an_account_then_saves_logs_and_restores_the_plan_later()
     assert e.progress_data(t)["steps"][0]["status"] == "done" and any("Progress:" in m for m in r.messages)
     e.on_choice(t, "community:leave")
     assert e.storage.load_profile("m:ada_01") is None and e.storage.completed_skills("m:ada_01") == set()      # leaving deletes everything
+
+
+def test_skill_check_records_self_assessed_levels_and_updates_saved_plan():
+    e = Engine(provider=RulesProvider(), storage=Storage(":memory:"))
+    s = e.open("web:skill-check", "web")
+    r = e.on_text(s, "I want to be a frontend developer in 8 months, about 10 hours a week, no budget, unreliable internet, old laptop.")
+    for _ in range(12):
+        if s.pathway:
+            break
+        answer = next((c for c in r.choices if c.id.startswith("ans:")), None)
+        if not answer:
+            break
+        r = e.on_choice(s, answer.id)
+    e.on_choice(s, "community:join"); e.on_text(s, "Learner02"); e.on_text(s, "5678"); e.on_choice(s, "community:vis:no")
+    r = e.on_choice(s, "progress:test")
+    assert s.pending["kind"] == "progress_test" and "self-assessment" in r.messages[0]
+    assert {c.id for c in r.choices} == {"progress:rate:0", "progress:rate:1", "progress:rate:2", "progress:rate:3"}
+    skills = list(s.pending["skills"])
+    for index, level in enumerate((2, 1, 3)):
+        r = e.on_choice(s, f"progress:rate:{level}")
+        if index < len(skills) - 1:
+            assert s.pending["kind"] == "progress_test"
+    assert s.pending is None and "self-reported estimates" in r.messages[-1]
+    assert [s.store.values()[f"skill:{sid}"] for sid in skills] == [2, 1, 3]
+    assert e.storage.load_profile("m:learner02")
 
 
 def test_private_members_are_not_offered_as_buddies():
@@ -237,6 +280,11 @@ def test_weekly_prompts_go_to_each_domains_own_topic_in_the_shared_group(tmp_pat
     from core.community import Community
     path = tmp_path / "community.json"
     data = json.loads(open(config.COMMUNITY_PATH).read())
+    # Live community config can contain additional topic ids; keep this fixture
+    # intentionally scoped to announcements and the two topics under test.
+    for domain_id, home in data["homes"].items():
+        if domain_id not in {"all", "web_frontend", "cybersecurity"}:
+            home["telegram_topic_id"] = ""
     data["homes"]["all"].update({"telegram": "https://t.me/+x", "telegram_chat_id": "-1009876", "telegram_topic_id": "11"})
     data["homes"]["web_frontend"]["telegram_topic_id"] = "22"
     data["homes"]["cybersecurity"]["telegram_topic_id"] = "33"

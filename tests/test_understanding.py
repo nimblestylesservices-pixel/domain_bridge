@@ -133,12 +133,13 @@ def test_spelling_and_wording_variations_still_find_the_path(text, role):
     assert s.store.goal_role == role or (s.pending and role in s.pending.get("ids", []))
 
 
-def test_the_model_maps_unfamiliar_wording_and_nothing_is_a_dead_end(tmp_path):
+def test_unfamiliar_interest_wording_starts_a_conversation_not_a_guessed_career(tmp_path):
     provider, _ = chat_provider(tmp_path, {"roles": ["devops_engineer", "not_a_role"]})
     s = goal_candidates("I like keeping servers running and automating deployments", provider)
-    assert s.store.goal_role == "devops_engineer"                                                                   # invented ids are dropped
+    assert s.store.goal_role is None
+    assert s.pending["kind"] == "discover_chat" and s.pending["stage"] == "interest"
     s2 = goal_candidates("something with product management")
-    assert s2.pending["kind"] == "roles" and s2.pending.get("explore") and len(s2.pending["ids"]) >= 8             # shows every path, never a dead end
+    assert s2.pending["kind"] == "discover_chat" and s2.pending["stage"] == "interest"
 
 
 # ------------------------------------------------------------------ the next steps are always reachable
@@ -196,6 +197,12 @@ def test_auto_mode_and_a_failed_model_list_fall_back_gracefully(tmp_path):
     r2 = LLMRouter(keys={"groq": "k"}, models={"groq": "a,b"}, transport=lambda u, h, p, t: ok(u, h, t), getter=broken, discover=True,
                    usage_path=tmp_path / "u2.json", cache_path=tmp_path / "c2.json")
     assert r2.chat("s", "u") == "OK" and [m for _, m in r2.chain] == ["a", "b"] and "1010" in r2.last_error      # the configured list still works
+
+    # Auto mode must also keep working when Groq's model catalogue is inaccessible.
+    r3 = LLMRouter(keys={"groq": "k"}, models={"groq": "auto"},
+                   transport=lambda u, h, p, t: {"choices": [{"message": {"content": "OK"}}]},
+                   getter=broken, discover=True, usage_path=tmp_path / "u3.json", cache_path=tmp_path / "c3.json")
+    assert r3.chat("s", "u") == "OK" and r3.chain and "1010" in r3.last_error
 
 
 def test_the_setup_check_lists_the_models_it_is_using(tmp_path):

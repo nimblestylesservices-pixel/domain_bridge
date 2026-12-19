@@ -1,0 +1,703 @@
+{
+  "domain_id": "product_management",
+  "name": "Product management",
+  "label": "Product management",
+  "review_status": "PROVISIONAL: added pathway requires practitioner and independent evidence review; resource links have not been externally checked.",
+  "sources": [
+    {
+      "source_id": "src_expert",
+      "organisation": "Practitioner review needed",
+      "title": "Provisional Product management pathway design",
+      "source_type": "expert_curation",
+      "reliability": 0.55,
+      "dependency_group": "expert",
+      "url": null,
+      "date": null,
+      "last_checked": null,
+      "status": "pending",
+      "note": "Needs practitioner review."
+    },
+    {
+      "source_id": "src_jobs_sample",
+      "organisation": "Job-posting sample needed",
+      "title": "Entry-level Product management role sample",
+      "source_type": "job_market_sample",
+      "reliability": 0.6,
+      "dependency_group": "jobs",
+      "url": null,
+      "date": null,
+      "last_checked": null,
+      "status": "pending",
+      "note": "No current job-posting sample has been collected."
+    },
+    {
+      "source_id": "src_youtube_live",
+      "organisation": "YouTube (live search)",
+      "title": "Live YouTube search results",
+      "source_type": "video_platform",
+      "reliability": 0.65,
+      "dependency_group": "youtube",
+      "url": null,
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Live search requires an API key."
+    },
+    {
+      "source_id": "src_atlassian",
+      "organisation": "Atlassian",
+      "title": "Atlassian learning resource",
+      "source_type": "official_documentation",
+      "reliability": 0.8,
+      "dependency_group": "src_atlassian",
+      "url": "https://www.atlassian.com/agile/product-management",
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Link and suitability are provisional and not independently checked."
+    },
+    {
+      "source_id": "src_nielsen_norman_group",
+      "organisation": "Nielsen Norman Group",
+      "title": "Nielsen Norman Group learning resource",
+      "source_type": "official_documentation",
+      "reliability": 0.8,
+      "dependency_group": "src_nielsen_norman_group",
+      "url": "https://www.nngroup.com/articles/",
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Link and suitability are provisional and not independently checked."
+    },
+    {
+      "source_id": "src_scrum_org",
+      "organisation": "Scrum.org",
+      "title": "Scrum.org learning resource",
+      "source_type": "official_documentation",
+      "reliability": 0.8,
+      "dependency_group": "src_scrum_org",
+      "url": "https://www.scrum.org/resources/what-is-scrum",
+      "date": null,
+      "last_checked": null,
+      "status": "valid",
+      "note": "Link and suitability are provisional and not independently checked."
+    }
+  ],
+  "facts": [
+    {
+      "fact_id": "F_HTMLCSS",
+      "domain_id": "product_management",
+      "statement": "Product discovery is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_JS",
+      "domain_id": "product_management",
+      "statement": "User research basics is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_GIT",
+      "domain_id": "product_management",
+      "statement": "Product metrics is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_ASYNC",
+      "domain_id": "product_management",
+      "statement": "Prioritization and tradeoffs is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_REACT",
+      "domain_id": "product_management",
+      "statement": "Roadmaps and planning is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.5,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_A11Y",
+      "domain_id": "product_management",
+      "statement": "User stories and acceptance criteria is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_PORT",
+      "domain_id": "product_management",
+      "statement": "Agile delivery collaboration is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "requirement",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    },
+    {
+      "fact_id": "F_PREREQ_JS",
+      "domain_id": "product_management",
+      "statement": "Experimentation and learning is a practical capability to explore for entry-level product management work; employer requirements vary.",
+      "type": "prerequisite",
+      "scope": "entry-level",
+      "source_ids": [
+        "src_expert",
+        "src_jobs_sample"
+      ],
+      "confidence": 0.6,
+      "version": 1,
+      "reviewed": false
+    }
+  ],
+  "skills": [
+    {
+      "skill_id": "product_discovery",
+      "name": "Product discovery",
+      "hours_by_level": [
+        0,
+        15,
+        35,
+        70
+      ],
+      "prerequisites": [],
+      "completion_criteria": "Summarize a user problem using evidence and separate observations from assumptions.",
+      "order": 1,
+      "askable": true,
+      "question_label": "Product discovery",
+      "search_query": "product discovery user problems research",
+      "concept": false
+    },
+    {
+      "skill_id": "user_research",
+      "name": "User research basics",
+      "hours_by_level": [
+        0,
+        6,
+        15,
+        30
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_discovery",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Draft neutral interview questions and summarize themes carefully.",
+      "order": 2,
+      "askable": false,
+      "question_label": "User research basics",
+      "search_query": "user research interviews product",
+      "concept": false
+    },
+    {
+      "skill_id": "product_metrics",
+      "name": "Product metrics",
+      "hours_by_level": [
+        0,
+        20,
+        45,
+        90
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_discovery",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Define an outcome metric and explain a limitation of using it.",
+      "order": 3,
+      "askable": true,
+      "question_label": "Product metrics",
+      "search_query": "product metrics outcomes analytics",
+      "concept": false
+    },
+    {
+      "skill_id": "prioritization",
+      "name": "Prioritization and tradeoffs",
+      "hours_by_level": [
+        0,
+        10,
+        25,
+        45
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_metrics",
+          "min_level": 1
+        },
+        {
+          "skill": "product_discovery",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Compare feature options against explicit criteria and tradeoffs.",
+      "order": 4,
+      "askable": false,
+      "question_label": "Prioritization and tradeoffs",
+      "search_query": "product prioritization tradeoffs",
+      "concept": false
+    },
+    {
+      "skill_id": "roadmapping",
+      "name": "Roadmaps and planning",
+      "hours_by_level": [
+        0,
+        4,
+        8,
+        16
+      ],
+      "prerequisites": [],
+      "completion_criteria": "Create a simple outcome-focused roadmap that communicates uncertainty.",
+      "order": 5,
+      "askable": true,
+      "question_label": "Roadmaps and planning",
+      "search_query": "product roadmap outcomes planning",
+      "concept": false
+    },
+    {
+      "skill_id": "writing_requirements",
+      "name": "User stories and acceptance criteria",
+      "hours_by_level": [
+        0,
+        8,
+        20,
+        40
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_metrics",
+          "min_level": 2
+        },
+        {
+          "skill": "prioritization",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Write a user story and testable acceptance criteria.",
+      "order": 6,
+      "askable": false,
+      "question_label": "User stories and acceptance criteria",
+      "search_query": "user stories acceptance criteria",
+      "concept": false
+    },
+    {
+      "skill_id": "delivery_collaboration",
+      "name": "Agile delivery collaboration",
+      "hours_by_level": [
+        0,
+        20,
+        45,
+        90
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_metrics",
+          "min_level": 2
+        },
+        {
+          "skill": "writing_requirements",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Prepare a clear backlog item and concise team handoff.",
+      "order": 7,
+      "askable": false,
+      "question_label": "Agile delivery collaboration",
+      "search_query": "agile product delivery backlog",
+      "concept": false
+    },
+    {
+      "skill_id": "experimentation",
+      "name": "Experimentation and learning",
+      "hours_by_level": [
+        0,
+        5,
+        12,
+        25
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_discovery",
+          "min_level": 2
+        }
+      ],
+      "completion_criteria": "State a falsifiable hypothesis, measure, and decision rule.",
+      "order": 8,
+      "askable": false,
+      "question_label": "Experimentation and learning",
+      "search_query": "product experiment hypothesis measure",
+      "concept": true
+    },
+    {
+      "skill_id": "portfolio_product",
+      "name": "Product case study portfolio",
+      "hours_by_level": [
+        0,
+        40,
+        80,
+        140
+      ],
+      "prerequisites": [
+        {
+          "skill": "product_discovery",
+          "min_level": 2
+        },
+        {
+          "skill": "product_metrics",
+          "min_level": 2
+        },
+        {
+          "skill": "prioritization",
+          "min_level": 1
+        },
+        {
+          "skill": "roadmapping",
+          "min_level": 1
+        }
+      ],
+      "completion_criteria": "Present user evidence, decisions, tradeoffs, results, and caveats.",
+      "order": 9,
+      "askable": false,
+      "question_label": "Product case study portfolio",
+      "search_query": "product manager portfolio case study",
+      "concept": false
+    }
+  ],
+  "roles": [
+    {
+      "role_id": "associate_product_manager",
+      "name": "Associate Product Manager",
+      "aliases": [
+        "product management",
+        "product manager",
+        "product owner",
+        "product discovery"
+      ],
+      "summary": "Helps teams understand user needs, prioritize outcomes, and coordinate product delivery.",
+      "traits": {
+        "interactive": 0.35,
+        "visual": 0.35,
+        "logic": 0.65,
+        "empathy": 0.45,
+        "data": 0.5,
+        "security": 0.1
+      },
+      "advisory": "",
+      "family": "product_manager",
+      "family_label": "Product management",
+      "requirements": [
+        {
+          "skill_id": "product_discovery",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_HTMLCSS"
+          ]
+        },
+        {
+          "skill_id": "user_research",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_JS"
+          ]
+        },
+        {
+          "skill_id": "product_metrics",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_GIT"
+          ]
+        },
+        {
+          "skill_id": "prioritization",
+          "target_level": 2,
+          "importance": "core",
+          "fact_ids": [
+            "F_ASYNC"
+          ]
+        },
+        {
+          "skill_id": "roadmapping",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_REACT"
+          ]
+        },
+        {
+          "skill_id": "writing_requirements",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_A11Y"
+          ]
+        },
+        {
+          "skill_id": "delivery_collaboration",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_PORT"
+          ]
+        },
+        {
+          "skill_id": "portfolio_product",
+          "target_level": 1,
+          "importance": "core",
+          "fact_ids": [
+            "F_PREREQ_JS"
+          ]
+        },
+        {
+          "skill_id": "experimentation",
+          "target_level": 1,
+          "importance": "recommended",
+          "fact_ids": [
+            "F_PREREQ_JS"
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "res_product_management_product_discovery",
+      "skill_id": "product_discovery",
+      "title": "Atlassian: learning resource for Product discovery",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/product-management",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_user_research",
+      "skill_id": "user_research",
+      "title": "Nielsen Norman Group: learning resource for User research basics",
+      "provider": "Nielsen Norman Group",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_nielsen_norman_group",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.nngroup.com/articles/",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_product_metrics",
+      "skill_id": "product_metrics",
+      "title": "Atlassian: learning resource for Product metrics",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/product-management",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_prioritization",
+      "skill_id": "prioritization",
+      "title": "Atlassian: learning resource for Prioritization and tradeoffs",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/product-management",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_roadmapping",
+      "skill_id": "roadmapping",
+      "title": "Atlassian: learning resource for Roadmaps and planning",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/product-management",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_writing_requirements",
+      "skill_id": "writing_requirements",
+      "title": "Atlassian: learning resource for User stories and acceptance criteria",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/project-management/user-stories",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_delivery_collaboration",
+      "skill_id": "delivery_collaboration",
+      "title": "Scrum.org: learning resource for Agile delivery collaboration",
+      "provider": "Scrum.org",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_scrum_org",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.scrum.org/resources/what-is-scrum",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_experimentation",
+      "skill_id": "experimentation",
+      "title": "Atlassian: learning resource for Experimentation and learning",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/product-management",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    },
+    {
+      "resource_id": "res_product_management_portfolio_product",
+      "skill_id": "portfolio_product",
+      "title": "Atlassian: learning resource for Product case study portfolio",
+      "provider": "Atlassian",
+      "format": "reading",
+      "unit_minutes": 25,
+      "total_minutes": 300,
+      "chunkable": true,
+      "cost_usd": 0,
+      "connectivity": "light",
+      "device_needs": "phone_ok",
+      "source_id": "src_atlassian",
+      "quality": 0.72,
+      "confidence": 0.55,
+      "verified": false,
+      "url": "https://www.atlassian.com/agile/product-management",
+      "note": "Provisional direct link; verify availability and fit. Study time is an estimate.",
+      "origin": "curated",
+      "published": null
+    }
+  ]
+}

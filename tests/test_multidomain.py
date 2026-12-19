@@ -124,9 +124,17 @@ def test_backend_languages_collapse_into_one_recommendation():
     assert set(rec["roles"]) == {"backend_python", "backend_node"}
 
 
-def test_free_text_maps_to_traits():
+def test_free_text_maps_to_traits_and_informal_creative_work_cues():
     t = interpret_text("I love design and making logos, and I enjoy talking to people")
     assert t.get("visual") and t.get("empathy")
+    writing = interpret_text("I enjoy copywriting, content writing, and telling stories")
+    assert writing.get("empathy")
+    creator = interpret_text("I like content creation, video editing, and photography")
+    assert creator.get("visual") and creator.get("interactive")
+    life = interpret_text("I enjoy event planning, tracking results, and helping customers")
+    assert life.get("logic") and life.get("data") and life.get("empathy")
+    everyday = interpret_text("I enjoy gardening, cooking and coaching my football team")
+    assert everyday.get("logic") and everyday.get("empathy")
     assert interpret_text("hello there") == {}
 
 
@@ -176,13 +184,24 @@ def fake_fetch_factory(calls):
     def fake(url):
         calls.append(url)
         if "/search" in url:
-            return {"items": [{"id": {"videoId": "vid1"}}, {"id": {"videoId": "vid2"}}]}
+            return {"items": [{"id": {"videoId": "vid1"}}, {"id": {"videoId": "vid2"}}, {"id": {"videoId": "vid3"}}, {"id": {"videoId": "vid4"}}]}
         return {"items": [
             {"id": "vid1", "snippet": {"title": "HTML and CSS tutorial for beginners", "channelTitle": "Chan", "publishedAt": "2025-06-01T00:00:00Z"},
              "contentDetails": {"duration": "PT14M5S"}, "statistics": {"viewCount": "250000"}},
             {"id": "vid2", "snippet": {"title": "Random reaction compilation", "channelTitle": "X", "publishedAt": "2019-01-01T00:00:00Z"},
-             "contentDetails": {"duration": "PT9M"}, "statistics": {"viewCount": "10"}}]}
+             "contentDetails": {"duration": "PT9M"}, "statistics": {"viewCount": "10"}},
+            {"id": "vid3", "snippet": {"title": "Too short", "channelTitle": "X", "publishedAt": "2025-01-01T00:00:00Z"},
+             "contentDetails": {"duration": "PT4M59S"}, "statistics": {"viewCount": "100"}},
+            {"id": "vid4", "snippet": {"title": "Too long", "channelTitle": "X", "publishedAt": "2025-01-01T00:00:00Z"},
+             "contentDetails": {"duration": "PT15M1S"}, "statistics": {"viewCount": "100"}}]}
     return fake
+
+
+def test_youtube_api_results_are_exactly_filtered_to_five_through_fifteen_minutes(tmp_path):
+    client = YouTubeClient("KEY", fetch=fake_fetch_factory([]), cache_path=tmp_path / "duration.json")
+    videos = client.search_videos("HTML CSS tutorial")
+    assert {video["id"] for video in videos} == {"vid1", "vid2"}
+    assert all(5 <= video["minutes"] <= 15 for video in videos)
 
 
 def test_duration_parsing():

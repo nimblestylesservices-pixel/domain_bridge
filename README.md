@@ -1,35 +1,41 @@
 # DomainBridge (web app MVP, free tier)
 
 Helps people find a path into tech and builds a plan that fits their real life: time, budget, internet, device, electricity,
-and how they actually learn. One Streamlit web app, Groq as the only language model, everything on free tiers.
+and how they actually learn. A standard browser frontend (with the original Streamlit UI still available), Groq as the only language model, and free-tier-first services.
 
 ## What it does
 
-- **Goal discovery** for people who don't know what they want: friendly questions, then 2-3 matching careers with reasons.
+- **Goal discovery** for people who don't know what they want: a warm conversation first, then optional guided cards that build on what they already shared, followed by 2-3 possible directions with reasons. Everyday cues include writing/copywriting, content creation, design, event planning, helping people, tracking results and practical problem-solving.
 - **10 domains**: data analytics, data science, AI engineering, web frontend, web backend (Python or JavaScript), UI/UX design, graphic design, cybersecurity (defence and offence), DevOps/cloud, digital marketing.
 - **A feasible plan**: skills in order, a rhythm that fits the person (5-25 minute bites for short-burst learners, long blocks for others), real resources with links, and clear reasons for every choice. Concept-first or practice-first learners get steps that start the way they prefer.
 - **More sources**: live YouTube videos (links checked), curated courses, social "quick explainer" search links (TikTok, Instagram, X, Facebook, DEV), and curated creators.
 - **Calendar**: download a standard `.ics` file; every session has an alarm. Works in Google, Apple and Outlook calendars.
-- **Voice**: speak your answers (Groq Whisper) and hear replies (free text-to-speech, English).
+- **Voice**: speak your answers (Groq Whisper) and hear replies (free text-to-speech, English). Starting a recording or sending a reply stops current speech; a stop control is also available.
 - **Community**: free communities matched to the domain and country, plus a DomainBridge community (nickname + PIN sign-in, a home group per domain, study-buddy matching).
 - **Progress tracking**: log study time, mark steps complete, and see percent done, weekly minutes, streak and whether you're ahead, on track or behind. Plans and progress are saved to a free nickname + PIN account (the profile can stay private) and restored on any device.
 - **Telegram companion (free, optional)**: members who link Telegram get study-buddy invitations with Accept/Decline buttons, session reminders with Done/Snooze/Skip, and the weekly prompt is posted in the home groups. It is a notifier for the community, not a second chat app.
 - **Agents**: Guide (interviews and discovery), Planner, Scout and Verifier (a LangGraph state graph), and a Coach (weekly check-in that adapts the plan to what the learner actually did).
 
-## Run it
+## Run it locally
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                                     # then add the keys you have
-streamlit run app_streamlit.py
-python run_telegram.py        # optional second terminal: the Telegram companion (needs TELEGRAM_BOT_TOKEN)
-python -m pytest -q tests
-python check_setup.py            # proves each key and service works
+cp .env.example .env                                     # add GROQ_API_KEY for Groq-powered features
+uvicorn frontend.server:app --reload --host 0.0.0.0 --port 8000
 ```
 
-It runs with **no keys** (rule-based, curated resources, YouTube search links). Add `GROQ_API_KEY` for better reading of free text,
-video rating and voice input, and `YOUTUBE_API_KEY` for live video recommendations (free key from Google Cloud: enable "YouTube Data API v3").
+Open **http://localhost:8000** in your browser (or VS Code's Simple Browser). The standard HTML/CSS/JavaScript frontend is served by a small FastAPI adapter and uses the same conversation engine and planning logic as before. It has no Node/npm build step. Your `.env` stays on the backend; the Groq key is never sent to the browser. The interface includes voice recording (Groq Whisper; allow microphone access), spoken replies, a persistent plan-action menu and `.ics` calendar downloads. Share personal experience in your own words; story-like messages get an open follow-up before guided discovery. Telegram membership remains user-controlled: after joining the web community, click the invite link to join the Telegram group; the bot welcomes members there. The app cannot add Telegram users to a group without their explicit action. The existing Streamlit interface is still available with `streamlit run app_streamlit.py`.
+
+Optional commands:
+
+```bash
+python run_telegram.py        # second terminal: the Telegram companion (needs TELEGRAM_BOT_TOKEN)
+python -m pytest -q tests
+python check_setup.py         # tests your configured keys and services
+```
+
+The app runs with **no keys** (rule-based guide, curated resources, YouTube search links). Add `GROQ_API_KEY` for model-assisted free-text understanding and voice input. `GROQ_MODELS=auto` asks Groq which models are enabled for your key; if model discovery is blocked, the router tries the comma-separated `GROQ_FALLBACK_MODELS` list instead. If Groq still fails, run `python check_setup.py` for the provider error and next steps. Add `YOUTUBE_API_KEY` for live video recommendations (free key from Google Cloud: enable "YouTube Data API v3").
 
 ### Built for the free tier
 
@@ -67,9 +73,9 @@ If voice input fails the message says why (wrong key, no access to the speech mo
 Nothing is sent to anyone who has not linked. WhatsApp is deliberately not included because Meta charges per message.
 Hosting note: free hosts that sleep or wipe disks would break reminders, so for the demo run both programs on one machine; a hosted version needs a shared free Postgres.
 
-## Roadmap: hybrid RAG (planned, not in this MVP)
+## Future roadmap: hybrid RAG (not implemented in this MVP)
 
-The structured domain packs stay the source of truth for decisions (what to learn, in what order, what fits the learner's constraints), because structured data is auditable and doesn't hallucinate.
+RAG is a future phase only: this version does not build a retrieval index or use RAG to filter skills or domain information. For now, the structured domain packs stay the source of truth for decisions (what to learn, in what order, what fits the learner's constraints), because structured data is auditable and doesn't hallucinate.
 RAG will be added **alongside** them, not instead of them:
 1. **Grounded answers**: learners can ask "what does this course cover?" or "is this enough for a junior role?"; answers are retrieved from verified course pages, syllabi and the pack facts, with citations, and say "I don't know" when the sources don't cover it.
 2. **Noise filtering for domain information**: new sources (course pages, documentation, real job postings) are chunked, scored for source reliability, recency, duplication (provenance grouping) and relevance to a skill, and only the best evidence is turned into *candidate* pack facts for a human reviewer to approve.
@@ -94,8 +100,9 @@ Every pack is **provisional** (`reviewed: false`). Data analytics is your field;
 ## Layout
 
 ```
-app_streamlit.py     the web app (thin adapter)         build.py   wires everything from .env
-core/engine.py       conversation engine (Guide agent)  core/agents.py   Planner, Scout, Verifier on LangGraph
+frontend/            standard HTML/CSS/JS frontend + FastAPI API   app_streamlit.py   alternate UI
+build.py             wires everything from .env         core/engine.py   conversation engine (Guide agent)
+core/agents.py       Planner, Scout, Verifier on LangGraph
 core/llm_router.py   Groq free-tier router: model rotation, per-model quotas, cache, budget
 core/discovery.py    goal discovery     core/community.py   directory, sign-in, study buddies
 core/progress.py     progress monitoring   core/diagnostics.py   the setup check

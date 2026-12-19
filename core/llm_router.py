@@ -96,6 +96,14 @@ class LLMRouter:
             ids = [m["id"] for m in data.get("data", []) if m.get("active", True) and m.get("id")]
         except Exception as e:
             self.last_error = f"groq model list: {type(e).__name__}: {http_error_message(e) if hasattr(e, 'read') else e}"
+            # Model discovery is a convenience, not a prerequisite for chat. In `auto`
+            # mode a blocked /models request previously left the router with an empty
+            # chain, so every Groq feature silently behaved as though the key were dead.
+            # Fall back to known chat ids, then let normal chat errors fail over between
+            # them. Explicitly configured ids are already in self.chain and are preserved.
+            if self.wants_auto and not self.chain:
+                fallback = config.GROQ_FALLBACK_MODELS
+                self.chain = [("groq", model.strip()) for model in fallback.split(",") if model.strip()]
             return
         self.available_models = ids
         usable = [m for m in ids if not any(x in m.lower() for x in config.GROQ_NOT_CHAT)]
@@ -103,6 +111,9 @@ class LLMRouter:
         rank = lambda m: next((i for i, k in enumerate(config.GROQ_PREFERRED) if k in m.lower()), len(config.GROQ_PREFERRED))
         extra = sorted((m for m in usable if m not in configured), key=lambda m: (rank(m), m))
         self.chain = [("groq", m) for m in (configured + extra)[:config.MAX_MODELS_IN_CHAIN]]
+        if self.wants_auto and not self.chain:
+            self.chain = [("groq", model.strip()) for model in config.GROQ_FALLBACK_MODELS.split(",") if model.strip()]
+            self.last_error = "Groq returned no active chat models; using GROQ_FALLBACK_MODELS."
 
     # -- usage -----------------------------------------------------------------
     def _today(self):
@@ -142,6 +153,8 @@ class LLMRouter:
                 try:
                     data = self.transport(self.base_urls[provider] + "/chat/completions", {"Authorization": f"Bearer {self.keys[provider]}"}, payload, self.timeout)
                     text = data["choices"][0]["message"]["content"]
+                    if not isinstance(text, str) or not text.strip():
+                        raise ValueError("Groq returned an empty chat response")
                     self._count(key)
                     self.last_endpoint = key
                     if use_cache and text:

@@ -9,11 +9,13 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "edge-tts>=6.1",
+    "fastapi>=0.115",
     "groq>=0.9",
     "langgraph>=1.0",
     "pytest>=8.0",
     "python-dotenv>=1.0",
     "streamlit>=1.50",
+    "uvicorn[standard]>=0.30",
 ]
 
 [project.scripts]

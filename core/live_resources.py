@@ -67,7 +67,9 @@ class YouTubeClient:
         self.units += n
 
     def search_videos(self, query, duration="medium", max_results=8):
-        ck = f"{query}|{duration}|{max_results}"
+        # Version cache entries so earlier, broader 4–20 minute results cannot
+        # bypass the current 5–15 minute selection rule.
+        ck = f"{query}|{duration}|{max_results}|minutes-5-15-v1"
         hit = self._cache.get(ck)
         if hit and time.time() - hit["t"] < self.ttl:
             return hit["items"]
@@ -81,7 +83,7 @@ class YouTubeClient:
             det = self.fetch(VIDEOS_URL + "?" + urllib.parse.urlencode(dict(part="contentDetails,statistics,snippet", id=",".join(ids), key=self.key)))
             for v in det.get("items", []):
                 mins = parse_duration_minutes(v.get("contentDetails", {}).get("duration"))
-                if not mins:
+                if mins is None or not 5 <= mins <= 15:
                     continue
                 sn = v.get("snippet", {})
                 items.append(dict(id=v["id"], title=sn.get("title", ""), channel=sn.get("channelTitle", ""),
@@ -137,6 +139,8 @@ def discover(client, provider, pack, skill_ids, ctx, verify=None):
             break
         if found:
             found_by[sid] = found
+        else:
+            notes.append(f"No matching 5–15-minute videos were available for {skill.name}; using curated resources and search links.")
     groups = {sid: (pack.skills[sid].search_query or pack.skills[sid].name,
                     [dict(id=c["id"], title=c["title"], channel=c["channel"], minutes=c["minutes"], published=c["published"]) for c in found])
               for sid, found in found_by.items()}

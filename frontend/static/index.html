@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <title>DomainBridge — your path into tech</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="sidebar-collapsed journey-collapsed">
+  <div class="app-shell">
+    <aside class="sidebar" id="workspace-sidebar" aria-label="Workspace navigation">
+      <a class="brand" href="/" aria-label="DomainBridge home"><span class="brand-mark">D<span>↗</span></span><span>domainbridge<small>YOUR NEXT CHAPTER</small></span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <button class="nav-item active" id="nav-chat" type="button" aria-label="Your guide"><span class="nav-icon">✳</span><span class="nav-text">Your guide</span></button>
+      <button class="nav-item" id="nav-journey" type="button" aria-label="Show learning plan"><span class="nav-icon">▤</span><span class="nav-text">Learning plan</span></button>
+      <div class="sidebar-spacer"></div>
+      <div class="model-card"><span class="live-dot"></span><div><strong id="model-name">Connecting…</strong><small id="model-detail">Checking your AI setup</small></div></div>
+      <button class="sidebar-reset" id="reset-button">↺ <span>Start a new conversation</span></button>
+      <div class="sidebar-foot"><span class="avatar">DB</span><span><strong>Your private workspace</strong><small>No account needed to explore</small></span></div>
+    </aside>
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close workspace sidebar"></button>
+
+    <main class="main-area">
+      <header class="topbar"><div class="topbar-leading"><button class="panel-toggle" id="sidebar-toggle" type="button" aria-label="Open workspace sidebar" aria-controls="workspace-sidebar" aria-expanded="false">☰</button><div class="crumb">YOUR GUIDE <span>/</span> <strong id="crumb-goal">Find your direction</strong></div></div><div class="top-actions"><button class="panel-toggle journey-toggle" id="journey-toggle" type="button" aria-controls="journey" aria-expanded="false"><span aria-hidden="true">▤</span><span class="toggle-label">Learning path</span></button><span class="secure-label"><span>◈</span> Your answers stay private</span></div></header>
+      <div class="content-grid">
+        <section class="conversation-panel">
+          <div class="conversation-heading"><div><div class="eyebrow">A LITTLE CLARITY GOES A LONG WAY</div><h1>Find your path<br><em>into tech.</em></h1><p>Let's make a plan that works for your life, not just on paper.</p></div><div class="guide-orb" aria-hidden="true"><span>✳</span></div></div>
+          <nav id="quick-actions" class="quick-actions hidden" aria-label="Plan actions"></nav>
+          <div class="chat-card">
+            <div class="chat-top"><span class="assistant-avatar">✳</span><div><strong>Your DomainBridge guide</strong><small><span class="live-dot"></span> Here to help, at your pace</small></div><button class="icon-button" id="stop-speaking" type="button" title="Stop spoken reply" aria-label="Stop spoken reply">■</button><button class="icon-button" id="voice-toggle" type="button" title="Toggle spoken replies" aria-label="Toggle voice replies">◖</button></div>
+            <div class="messages" id="messages" aria-live="polite"></div>
+            <div class="choice-list" id="choices"></div>
+            <div id="attachments" class="attachments"></div>
+            <form class="composer" id="composer"><textarea id="message-input" rows="1" placeholder="Share a goal, story, or what you enjoy…" aria-label="Your message"></textarea><button class="mic-button" id="mic-button" type="button" title="Record an answer" aria-label="Record an answer">🎙</button><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
+            <div class="composer-foot"><span>↵ Send · 🎙 Record a voice answer with Groq</span><span id="typing-status">A good plan starts with a conversation</span></div>
+          </div>
+          <div class="privacy-note"><span>✦</span> No pressure to have it all figured out. We'll work it out together.</div>
+        </section>
+
+        <aside class="journey-panel" id="journey">
+          <div class="journey-header"><div><div class="eyebrow">BUILT AROUND YOU</div><h2>Your learning path</h2></div><span class="plan-status" id="plan-status">WAITING FOR YOU</span></div>
+          <div id="pathway-empty" class="empty-plan"><div class="empty-illustration"><span>✦</span><span>⌁</span><span>↗</span><div>◎</div></div><h3>Your next step is closer than you think.</h3><p>Tell your guide what interests you. Your personal pathway will take shape right here.</p><div class="empty-points"><span>01 <b>Your goal</b></span><span>02 <b>Your reality</b></span><span>03 <b>Your plan</b></span></div></div>
+          <div id="pathway-content" class="pathway-content hidden"></div>
+          <section class="progress-card" aria-labelledby="progress-heading">
+            <div class="progress-card-head"><div><div class="eyebrow">YOUR MOMENTUM</div><h3 id="progress-heading">My progress</h3></div><strong class="progress-percent" id="progress-percent">0%</strong></div>
+            <div class="progress-track" id="overall-progress-track" role="progressbar" aria-label="Overall learning plan completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="overall-progress-fill"></span></div>
+            <p class="progress-hint" id="progress-hint">Build a plan to start tracking your learning.</p>
+            <div class="progress-stats"><div><strong id="progress-hours">0 / 0</strong><span>hours credited</span></div><div><strong id="progress-week">0 / 0</strong><span>minutes this week</span></div><div><strong id="progress-streak">0 days</strong><span>study streak</span></div></div>
+            <div class="progress-steps" id="progress-steps"></div>
+            <button class="skill-check-button" id="skill-check-button" type="button" disabled>Check my starting skill levels</button>
+          </section>
+          <div class="context-card" id="context-card"><div class="context-title"><span>✧</span> WHAT YOUR GUIDE KNOWS <span class="context-count" id="context-count">0</span></div><div id="known-items" class="known-items"><span class="muted">Your answers will appear here as we chat.</span></div></div>
+          <div class="side-note"><span>✦</span><p><strong>Made for real life.</strong> Your plan adapts to your time, budget, internet and the way you learn best.</p></div>
+        </aside>
+      </div>
+      <footer class="page-footer"><span>DOMAINBRIDGE <b>·</b> SMALL STEPS. REAL MOMENTUM.</span><a href="https://github.com/Heedgeit/domainbridge" target="_blank" rel="noreferrer">Open source <span>↗</span></a></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
